@@ -13,14 +13,14 @@
   h1 { font-size: 18px; text-align: center; margin: 6px 0 10px; }
   .card { background: #fff; border-radius: 12px; padding: 8px; margin-bottom: 8px;
           box-shadow: 0 1px 3px rgba(0,0,0,.1); }
-  .row { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr 1fr; gap: 4px;
+  .row { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr 44px; gap: 4px;
          align-items: center; margin-bottom: 6px; }
-  .row .name { grid-column: 1 / 6; }
-  input { width: 100%; padding: 10px 6px; font-size: 16px; border: 1px solid #ccc;
+  .row .name { grid-column: 1 / 7; }
+  input { width: 100%; padding: 10px 4px; font-size: 16px; border: 1px solid #ccc;
           border-radius: 8px; text-align: center; }
   input.name { text-align: left; }
-  .labels { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr 1fr; gap: 4px;
-            font-size: 11px; color: #666; text-align: center; margin-bottom: 2px; }
+  .labels { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr 44px; gap: 4px;
+            font-size: 10px; color: #666; text-align: center; margin-bottom: 2px; }
   .sums { font-size: 14px; margin-top: 4px; padding-top: 4px;
           border-top: 1px dashed #ddd; }
   .sums .line { display: flex; justify-content: space-between; }
@@ -84,17 +84,19 @@ function renderList() {
                oninput="upd(${i},'name',this.value)">
       </div>
       <div class="labels">
-        <span>Цена зак.</span><span>Кол. зак.</span><span>Цена прод.</span><span>Кол. прод.</span><span></span>
+        <span>Цена зак.</span><span>Кол. зак.</span><span>Цена прод.</span><span>Кол. прод.</span><span>В работу</span><span></span>
       </div>
       <div class="row">
         <input type="number" inputmode="decimal" value="${item.bp || 0}" oninput="upd(${i},'bp',this.value)">
         <input type="number" inputmode="decimal" value="${item.bq || 0}" oninput="upd(${i},'bq',this.value)">
         <input type="number" inputmode="decimal" value="${item.sp || 0}" oninput="upd(${i},'sp',this.value)">
         <input type="number" inputmode="decimal" value="${item.sq || 0}" oninput="upd(${i},'sq',this.value)">
+        <input type="number" inputmode="decimal" value="${item.wq || 0}" oninput="upd(${i},'wq',this.value)">
         <button class="del" onclick="del(${i})">✕</button>
       </div>
       <div class="sums" id="sums_${i}">
         <div class="line"><span>Закупка: <b>0.00</b></span><span>Продажа: <b>0.00</b></span></div>
+        <div class="line"><span>В работу: <b>0.00</b></span></div>
         <div class="net"><span>Чистая прибыль:</span><b>0.00</b></div>
       </div>
     `;
@@ -111,21 +113,29 @@ function updateSums() {
     if (!el) return;
     const buy = item.bp * item.bq;
     const sale = item.sp * item.sq;
-    const net = sale - buy;
+    const work = item.bp * (item.wq || 0);
+    const net = sale - buy + work;
     el.innerHTML =
       `<div class="line"><span>Закупка: <b>${buy.toFixed(2)}</b></span>` +
       `<span>Продажа: <b>${sale.toFixed(2)}</b></span></div>` +
+      `<div class="line"><span>В работу: <b>${work.toFixed(2)}</b> ` +
+      `<small>(себестоимость услуг)</small></span></div>` +
       `<div class="net"><span>Чистая прибыль:</span>` +
       `<b class="${net >= 0 ? 'profit' : 'loss'}">${net.toFixed(2)}</b></div>`;
   });
 }
 
 function updateTotals() {
-  let tb = 0, ts = 0;
-  data.forEach(it => { tb += it.bp*it.bq; ts += it.sp*it.sq; });
-  const net = ts - tb;
+  let tb = 0, ts = 0, tw = 0;
+  data.forEach(it => {
+    tb += it.bp*it.bq;
+    ts += it.sp*it.sq;
+    tw += it.bp*(it.wq || 0);
+  });
+  const net = ts - tb + tw;
   document.getElementById("totals").innerHTML =
     `Итоговая закупка: ${tb.toFixed(2)} &nbsp;|&nbsp; Итоговая выручка: ${ts.toFixed(2)}<br>
+     В работу: ${tw.toFixed(2)}<br>
      <span class="${net>=0?'profit':'loss'}">Итоговая чистая прибыль: ${net.toFixed(2)}</span>`;
 }
 
@@ -137,7 +147,7 @@ function upd(i, field, val) {
 }
 
 function addItem() {
-  data.push({ name:"", bp:0, bq:0, sp:0, sq:0 });
+  data.push({ name:"", bp:0, bq:0, sp:0, sq:0, wq:0 });
   save(); renderList();
 }
 
@@ -164,6 +174,7 @@ function loadFile(e) {
   r.onload = () => {
     try {
       data = JSON.parse(r.result);
+      data.forEach(it => { if (it.wq === undefined) it.wq = 0; });
       save(); renderList();
       alert("Данные загружены!");
     } catch { alert("Ошибка файла"); }
@@ -175,4 +186,3 @@ renderList();
 </script>
 </body>
 </html>
-
