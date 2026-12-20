@@ -21,10 +21,13 @@
   input.name { text-align: left; }
   .labels { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr 1fr; gap: 4px;
             font-size: 11px; color: #666; text-align: center; margin-bottom: 2px; }
-  .sums { display: flex; justify-content: space-between; font-size: 14px;
-          margin-top: 4px; padding-top: 4px; border-top: 1px dashed #ddd; }
+  .sums { font-size: 14px; margin-top: 4px; padding-top: 4px;
+          border-top: 1px dashed #ddd; }
+  .sums .line { display: flex; justify-content: space-between; }
   .profit { color: #2e7d32; font-weight: bold; }
   .loss { color: #c62828; font-weight: bold; }
+  .net { border-top: 1px dashed #ddd; margin-top: 4px; padding-top: 4px;
+         display: flex; justify-content: space-between; }
   .btns { display: flex; gap: 6px; margin-bottom: 8px; }
   button { flex: 1; padding: 12px 6px; font-size: 14px; border: none;
            border-radius: 10px; background: #2e7d32; color: #fff; font-weight: bold; }
@@ -91,8 +94,8 @@ function renderList() {
         <button class="del" onclick="del(${i})">✕</button>
       </div>
       <div class="sums" id="sums_${i}">
-        <span>Продажа: <b>0.00</b></span>
-        <span>Разница: <b>0.00</b></span>
+        <div class="line"><span>Закупка: <b>0.00</b></span><span>Продажа: <b>0.00</b></span></div>
+        <div class="net"><span>Чистая прибыль:</span><b>0.00</b></div>
       </div>
     `;
     list.appendChild(div);
@@ -106,21 +109,24 @@ function updateSums() {
   data.forEach((item, i) => {
     const el = document.getElementById("sums_" + i);
     if (!el) return;
+    const buy = item.bp * item.bq;
     const sale = item.sp * item.sq;
-    const diff = sale - item.bp * item.bq;
+    const net = sale - buy;
     el.innerHTML =
-      `<span>Продажа: <b>${sale.toFixed(2)}</b></span>
-       <span class="${diff >= 0 ? 'profit':'loss'}">Разница: ${diff.toFixed(2)}</span>`;
+      `<div class="line"><span>Закупка: <b>${buy.toFixed(2)}</b></span>` +
+      `<span>Продажа: <b>${sale.toFixed(2)}</b></span></div>` +
+      `<div class="net"><span>Чистая прибыль:</span>` +
+      `<b class="${net >= 0 ? 'profit' : 'loss'}">${net.toFixed(2)}</b></div>`;
   });
 }
 
 function updateTotals() {
   let tb = 0, ts = 0;
   data.forEach(it => { tb += it.bp*it.bq; ts += it.sp*it.sq; });
-  const diff = ts - tb;
+  const net = ts - tb;
   document.getElementById("totals").innerHTML =
-    `Закупка: ${tb.toFixed(2)} &nbsp;|&nbsp; Продажа: ${ts.toFixed(2)}<br>
-     <span class="${diff>=0?'profit':'loss'}">Итоговая разница: ${diff.toFixed(2)}</span>`;
+    `Итоговая закупка: ${tb.toFixed(2)} &nbsp;|&nbsp; Итоговая выручка: ${ts.toFixed(2)}<br>
+     <span class="${net>=0?'profit':'loss'}">Итоговая чистая прибыль: ${net.toFixed(2)}</span>`;
 }
 
 function upd(i, field, val) {
@@ -169,3 +175,4 @@ renderList();
 </script>
 </body>
 </html>
+
