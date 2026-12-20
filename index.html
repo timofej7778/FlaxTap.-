@@ -64,7 +64,11 @@ function save() {
   localStorage.setItem(KEY, JSON.stringify(data));
 }
 
-function render() {
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+}
+
+function renderList() {
   const list = document.getElementById("list");
   list.innerHTML = "";
 
@@ -73,7 +77,7 @@ function render() {
     div.className = "card item";
     div.innerHTML = `
       <div class="row">
-        <input class="name" placeholder="Название товара" value="${item.name || ""}"
+        <input class="name" placeholder="Название товара" value="${esc(item.name)}"
                oninput="upd(${i},'name',this.value)">
       </div>
       <div class="labels">
@@ -86,17 +90,32 @@ function render() {
         <input type="number" inputmode="decimal" value="${item.sq || 0}" oninput="upd(${i},'sq',this.value)">
         <button class="del" onclick="del(${i})">✕</button>
       </div>
-      <div class="sums">
-        <span>Продажа: <b>${(item.sp*item.sq).toFixed(2)}</b></span>
-        <span class="${(item.sp*item.sq - item.bp*item.bq) >= 0 ? 'profit':'loss'}">
-          Разница: ${(item.sp*item.sq - item.bp*item.bq).toFixed(2)}
-        </span>
+      <div class="sums" id="sums_${i}">
+        <span>Продажа: <b>0.00</b></span>
+        <span>Разница: <b>0.00</b></span>
       </div>
     `;
     list.appendChild(div);
   });
 
-  let tb=0, ts=0;
+  updateTotals();
+  updateSums();
+}
+
+function updateSums() {
+  data.forEach((item, i) => {
+    const el = document.getElementById("sums_" + i);
+    if (!el) return;
+    const sale = item.sp * item.sq;
+    const diff = sale - item.bp * item.bq;
+    el.innerHTML =
+      `<span>Продажа: <b>${sale.toFixed(2)}</b></span>
+       <span class="${diff >= 0 ? 'profit':'loss'}">Разница: ${diff.toFixed(2)}</span>`;
+  });
+}
+
+function updateTotals() {
+  let tb = 0, ts = 0;
   data.forEach(it => { tb += it.bp*it.bq; ts += it.sp*it.sq; });
   const diff = ts - tb;
   document.getElementById("totals").innerHTML =
@@ -107,20 +126,21 @@ function render() {
 function upd(i, field, val) {
   data[i][field] = field === "name" ? val : (parseFloat(val) || 0);
   save();
-  render();
+  updateSums();
+  updateTotals();
 }
 
 function addItem() {
   data.push({ name:"", bp:0, bq:0, sp:0, sq:0 });
-  save(); render();
+  save(); renderList();
 }
 
 function del(i) {
-  if (confirm("Удалить товар?")) { data.splice(i,1); save(); render(); }
+  if (confirm("Удалить товар?")) { data.splice(i,1); save(); renderList(); }
 }
 
 function clearAll() {
-  if (confirm("Удалить все данные?")) { data=[]; save(); render(); }
+  if (confirm("Удалить все данные?")) { data=[]; save(); renderList(); }
 }
 
 function saveFile() {
@@ -138,14 +158,14 @@ function loadFile(e) {
   r.onload = () => {
     try {
       data = JSON.parse(r.result);
-      save(); render();
+      save(); renderList();
       alert("Данные загружены!");
     } catch { alert("Ошибка файла"); }
   };
   r.readAsText(f);
 }
 
-render();
+renderList();
 </script>
 </body>
 </html>
