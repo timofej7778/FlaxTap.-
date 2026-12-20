@@ -67,6 +67,15 @@ function save() {
   localStorage.setItem(KEY, JSON.stringify(data));
 }
 
+// 11800 -> "11 800", 1234.5 -> "1 234,5", 850 -> "850"
+function fmt(n) {
+  const parts = (Math.round(n * 100) / 100).toFixed(2).replace(".", ",").split(",");
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  let out = parts[0];
+  if (parts[1] && parts[1] !== "00") out += "," + parts[1];
+  return out;
+}
+
 function esc(s) {
   return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
 }
@@ -95,9 +104,9 @@ function renderList() {
         <button class="del" onclick="del(${i})">✕</button>
       </div>
       <div class="sums" id="sums_${i}">
-        <div class="line"><span>Закупка: <b>0.00</b></span><span>Продажа: <b>0.00</b></span></div>
-        <div class="line"><span>В работу: <b>0.00</b></span></div>
-        <div class="net"><span>Чистая прибыль:</span><b>0.00</b></div>
+        <div class="line"><span>Закупка: <b>0</b></span><span>Продажа: <b>0</b></span></div>
+        <div class="line"><span>В работу: <b>0</b></span></div>
+        <div class="net"><span>Чистая прибыль:</span><b>0</b></div>
       </div>
     `;
     list.appendChild(div);
@@ -116,12 +125,12 @@ function updateSums() {
     const work = item.bp * (item.wq || 0);
     const net = sale - buy + work;
     el.innerHTML =
-      `<div class="line"><span>Закупка: <b>${buy.toFixed(2)}</b></span>` +
-      `<span>Продажа: <b>${sale.toFixed(2)}</b></span></div>` +
-      `<div class="line"><span>В работу: <b>${work.toFixed(2)}</b> ` +
+      `<div class="line"><span>Закупка: <b>${fmt(buy)}</b></span>` +
+      `<span>Продажа: <b>${fmt(sale)}</b></span></div>` +
+      `<div class="line"><span>В работу: <b>${fmt(work)}</b> ` +
       `<small>(себестоимость услуг)</small></span></div>` +
       `<div class="net"><span>Чистая прибыль:</span>` +
-      `<b class="${net >= 0 ? 'profit' : 'loss'}">${net.toFixed(2)}</b></div>`;
+      `<b class="${net >= 0 ? 'profit' : 'loss'}">${fmt(net)}</b></div>`;
   });
 }
 
@@ -134,9 +143,9 @@ function updateTotals() {
   });
   const net = ts - tb + tw;
   document.getElementById("totals").innerHTML =
-    `Итоговая закупка: ${tb.toFixed(2)} &nbsp;|&nbsp; Итоговая выручка: ${ts.toFixed(2)}<br>
-     В работу: ${tw.toFixed(2)}<br>
-     <span class="${net>=0?'profit':'loss'}">Итоговая чистая прибыль: ${net.toFixed(2)}</span>`;
+    `Итоговая закупка: ${fmt(tb)} &nbsp;|&nbsp; Итоговая выручка: ${fmt(ts)}<br>
+     В работу: ${fmt(tw)}<br>
+     <span class="${net>=0?'profit':'loss'}">Итоговая чистая прибыль: ${fmt(net)}</span>`;
 }
 
 function upd(i, field, val) {
